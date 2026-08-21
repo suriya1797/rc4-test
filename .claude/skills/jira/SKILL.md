@@ -7,7 +7,7 @@ description: Connect to and operate on your personal Jira (Atlassian) site using
 
 This skill talks to Jira Cloud's REST API (`v3`) using your personal credentials supplied via environment variables. Never hardcode credentials, URLs, or tokens in code or files — always read them from the environment at call time.
 
-## 1. Required environment variables
+## 1. Required credentials
 
 | Variable | Meaning |
 |---|---|
@@ -15,13 +15,16 @@ This skill talks to Jira Cloud's REST API (`v3`) using your personal credentials
 | `JIRA_EMAIL` | The Gmail address you use to log into Jira |
 | `JIRA_API_TOKEN` | API token for that account, generated at https://id.atlassian.com/manage-profile/security/api-tokens (Jira Cloud uses Basic auth with email:token, not a bearer token or your Gmail password) |
 
-Check they're set before doing anything else:
+Load them automatically — check environment variables first, then fall back to the local credentials file at `.claude/skills/jira/.env` (gitignored, `chmod 600`, never committed):
 
 ```bash
+if [ -z "$JIRA_URL" ] || [ -z "$JIRA_EMAIL" ] || [ -z "$JIRA_API_TOKEN" ]; then
+  [ -f .claude/skills/jira/.env ] && source .claude/skills/jira/.env
+fi
 [ -n "$JIRA_URL" ] && [ -n "$JIRA_EMAIL" ] && [ -n "$JIRA_API_TOKEN" ] && echo "Jira creds present" || echo "Missing Jira creds"
 ```
 
-If any are missing, stop and tell the user which ones — do not prompt them to paste a raw token into chat; ask them to export it in their shell/secret manager instead.
+If still missing, stop and tell the user which ones — do not prompt them to paste a raw token into chat. Tell them to either export the three vars in their shell, or create `.claude/skills/jira/.env` themselves with those three lines (`KEY="value"` format, one per line).
 
 ## 2. Auth pattern
 
