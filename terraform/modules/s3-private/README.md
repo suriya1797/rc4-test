@@ -5,7 +5,8 @@ Reusable Terraform module for provisioning a private S3 bucket with public acces
 - All four public access block settings enabled
 - Server-side encryption by default — SSE-KMS if `kms_key_arn` is set, otherwise SSE-S3 (AES256)
 - Versioning, configurable via `versioning_enabled`
-- Optional bucket policy restricting access to `allowed_principal_arns` and/or requests through `allowed_vpc_endpoint_ids`, plus a deny-insecure-transport statement enforced whenever access is restricted
+- Bucket policy always denies insecure (non-TLS) transport, regardless of other settings
+- Optional additional restriction to `allowed_principal_arns` and/or requests through `allowed_vpc_endpoint_ids` — when both are set, a request must satisfy both (AND), not either
 
 ## Usage
 

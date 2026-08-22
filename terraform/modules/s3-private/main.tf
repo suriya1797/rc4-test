@@ -38,34 +38,35 @@ resource "aws_s3_bucket_versioning" "this" {
 }
 
 data "aws_iam_policy_document" "this" {
-  count = local.restrict_access ? 1 : 0
+  dynamic "statement" {
+    for_each = local.restrict_access ? [1] : []
+    content {
+      sid    = "AllowSpecifiedPrincipals"
+      effect = "Allow"
 
-  statement {
-    sid    = "AllowSpecifiedPrincipals"
-    effect = "Allow"
+      principals {
+        type        = "AWS"
+        identifiers = length(var.allowed_principal_arns) > 0 ? var.allowed_principal_arns : ["*"]
+      }
 
-    principals {
-      type        = "AWS"
-      identifiers = length(var.allowed_principal_arns) > 0 ? var.allowed_principal_arns : ["*"]
-    }
+      actions = [
+        "s3:GetObject",
+        "s3:PutObject",
+        "s3:ListBucket",
+      ]
 
-    actions = [
-      "s3:GetObject",
-      "s3:PutObject",
-      "s3:ListBucket",
-    ]
+      resources = [
+        aws_s3_bucket.this.arn,
+        "${aws_s3_bucket.this.arn}/*",
+      ]
 
-    resources = [
-      aws_s3_bucket.this.arn,
-      "${aws_s3_bucket.this.arn}/*",
-    ]
-
-    dynamic "condition" {
-      for_each = length(var.allowed_vpc_endpoint_ids) > 0 ? [1] : []
-      content {
-        test     = "StringEquals"
-        variable = "aws:sourceVpce"
-        values   = var.allowed_vpc_endpoint_ids
+      dynamic "condition" {
+        for_each = length(var.allowed_vpc_endpoint_ids) > 0 ? [1] : []
+        content {
+          test     = "StringEquals"
+          variable = "aws:sourceVpce"
+          values   = var.allowed_vpc_endpoint_ids
+        }
       }
     }
   }
@@ -91,9 +92,8 @@ data "aws_iam_policy_document" "this" {
 }
 
 resource "aws_s3_bucket_policy" "this" {
-  count  = local.restrict_access ? 1 : 0
   bucket = aws_s3_bucket.this.id
-  policy = data.aws_iam_policy_document.this[0].json
+  policy = data.aws_iam_policy_document.this.json
 
   depends_on = [aws_s3_bucket_public_access_block.this]
 }
